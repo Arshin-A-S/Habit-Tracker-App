@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { getHabits, updateHabit, addHabit, deleteHabit } from "./db/habitDB";
 import HabitCard from "./components/HabitCard";
 import AddHabitModal from "./components/AddHabitModal";
+import Analytics from "./components/Analytics";
 import { getToday, calculateStreak } from "./utils/streakUtils";
+import { requestNotificationPermission, sendHabitReminder } from "./utils/notificationUtils";
 import "./App.css";
 
 function App() {
@@ -11,6 +13,13 @@ function App() {
 
   useEffect(() => {
     loadHabits();
+
+    // Mock reminder every 1 minute
+    const reminderInterval = setInterval(() => {
+      sendHabitReminder();
+    }, 60000);
+
+    return () => clearInterval(reminderInterval);
   }, []);
 
   const loadHabits = async () => {
@@ -72,25 +81,44 @@ function App() {
     <div className="min-h-screen bg-zinc-950 text-white flex justify-center">
       <div className="w-full max-w-md px-6 py-8">
 
+        {/* Header */}
         <div className="flex justify-between items-center mb-8">
           <h1 className="text-2xl font-bold text-emerald-500">
             Habit Tracker
           </h1>
 
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="bg-emerald-500 text-black px-4 py-2 rounded-xl font-semibold hover:opacity-90 transition"
-          >
-            + Add
-          </button>
+          <div className="flex gap-2">
+
+            {/* Enable Reminder Button */}
+            <button
+              onClick={requestNotificationPermission}
+              className="bg-zinc-700 px-3 py-2 rounded-xl text-sm hover:bg-zinc-600"
+            >
+              Enable Reminder
+            </button>
+
+            {/* Add Habit Button */}
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="bg-emerald-500 text-black px-4 py-2 rounded-xl font-semibold hover:opacity-90 transition"
+            >
+              + Add
+            </button>
+
+          </div>
         </div>
 
+        {/* Stats */}
         <div className="grid grid-cols-3 gap-4 mb-8">
           <StatCard value={currentStreak} label="Current" />
           <StatCard value={longestStreak} label="Longest" />
           <StatCard value={`${completion}%`} label="Completion" />
         </div>
 
+        {/* Analytics Chart */}
+        <Analytics habits={habits} />
+
+        {/* Habit List */}
         {habits.length === 0 ? (
           <div className="text-center text-zinc-500 mt-12">
             No habits yet. Click + Add to create one.
@@ -108,6 +136,7 @@ function App() {
         )}
       </div>
 
+      {/* Add Habit Modal */}
       <AddHabitModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
